@@ -147,7 +147,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
         title: Text(
           'LIBRARY',
           style: TextStyle(
-            fontFamily: '-apple-system',
             fontWeight: FontWeight.w800,
             letterSpacing: 2.0,
             fontSize: 13,

@@ -102,7 +102,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
         title: Text(
           'HISTORY',
           style: TextStyle(
-            fontFamily: '-apple-system',
             fontWeight: FontWeight.w800,
             letterSpacing: 2.0,
             fontSize: 13,

@@ -236,13 +236,11 @@ ThemeData buildAppTheme(AppPalette palette, Brightness brightness) {
     dividerColor: palette.borderSoft,
     textTheme: TextTheme(
       displaySmall: TextStyle(
-        fontFamily: 'Georgia',
         fontWeight: FontWeight.w700,
         color: palette.textPrimary,
         letterSpacing: -0.5,
       ),
       bodyLarge: TextStyle(
-        fontFamily: 'Georgia',
         fontSize: 17,
         height: 1.65,
         color: palette.textSecondary,

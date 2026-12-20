@@ -82,7 +82,6 @@ class _InterestChip extends StatelessWidget {
         child: Text(
           label,
           style: TextStyle(
-            fontFamily: '-apple-system',
             fontSize: 14,
             fontWeight: FontWeight.w500,
             color: selected ? palette.chipSelectedText : palette.chipUnselectedText,

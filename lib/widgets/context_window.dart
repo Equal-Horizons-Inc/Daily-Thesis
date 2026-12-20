@@ -172,7 +172,6 @@ class _ContextWindowState extends State<ContextWindow>
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
                   color: palette.textSecondary,
-                  fontFamily: '-apple-system',
                 ),
               ),
             ),
@@ -274,7 +273,6 @@ class _ContextWindowState extends State<ContextWindow>
                           fontSize: 13.5,
                           height: 1.5,
                           color: palette.textSecondary,
-                          fontFamily: '-apple-system',
                         ),
                         children: [
                           TextSpan(

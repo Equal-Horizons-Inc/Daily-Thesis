@@ -22,7 +22,6 @@ class CitationBadge extends StatelessWidget {
         '$count citations',
         style: TextStyle(
           fontSize: 11,
-          fontFamily: '-apple-system',
           color: palette.textSecondary,
           fontWeight: FontWeight.w500,
           letterSpacing: 0.1,

@@ -86,7 +86,6 @@ class PaperHeader extends StatelessWidget {
           child: MathText(
             hasError ? errorTitle : (paper?.title ?? ''),
             style: TextStyle(
-              fontFamily: 'Georgia',
               fontWeight: FontWeight.w700,
               fontSize: 26,
               height: 1.25,

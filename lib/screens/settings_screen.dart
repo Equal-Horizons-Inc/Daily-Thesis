@@ -188,7 +188,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         title: Text(
           'SETTINGS',
           style: TextStyle(
-            fontFamily: '-apple-system',
             fontWeight: FontWeight.w800,
             letterSpacing: 2.0,
             fontSize: 13,

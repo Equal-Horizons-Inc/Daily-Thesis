@@ -39,7 +39,6 @@ class PreprintDisclaimer extends StatelessWidget {
                 fontSize: 13,
                 height: 1.5,
                 color: palette.warningText,
-                fontFamily: '-apple-system',
               ),
             ),
           ),
