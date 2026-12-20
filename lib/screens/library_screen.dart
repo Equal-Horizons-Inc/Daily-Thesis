@@ -15,6 +15,7 @@ class LibraryScreen extends StatefulWidget {
 
 class _LibraryScreenState extends State<LibraryScreen> {
   final _storage = SavedPapersStorage();
+  final _searchController = TextEditingController();
   List<SavedPaperEntry> _entries = const [];
   bool _isLoading = true;
   String _query = '';
@@ -23,6 +24,12 @@ class _LibraryScreenState extends State<LibraryScreen> {
   void initState() {
     super.initState();
     _loadEntries();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadEntries() async {
@@ -43,8 +50,16 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   Future<void> _refresh() async {
-    final entries = await _storage.load();
-    if (mounted) setState(() => _entries = entries);
+    try {
+      final entries = await _storage.load();
+      if (mounted) setState(() => _entries = entries);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not refresh your Library')),
+        );
+      }
+    }
   }
 
   Future<void> _remove(SavedPaperEntry entry) async {
@@ -65,25 +80,41 @@ class _LibraryScreenState extends State<LibraryScreen> {
       return;
     }
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Text('Removed from Library'),
-        action: SnackBarAction(
-          label: 'Undo',
-          onPressed: () {
-            _storage.save(entry.paper).then((_) {
-              if (mounted) setState(() => _entries = [entry, ..._entries]);
-            });
-          },
+    ScaffoldMessenger.of(context)
+      ..removeCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: const Text('Removed from Library'),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () {
+              _storage.save(entry.paper).then((_) {
+                if (mounted) {
+                  setState(() {
+                    final exists = _entries.any(
+                      (item) => item.paper.url == entry.paper.url,
+                    );
+                    if (!exists) _entries = [entry, ..._entries];
+                  });
+                }
+              });
+            },
+          ),
         ),
-      ),
-    );
+      );
   }
 
   Future<void> _openPaper(String url) async {
-    if (url.isEmpty) return;
-    final uri = Uri.parse(url);
-    final launchUri = uri.hasScheme ? uri : Uri.parse('https://$url');
+    final trimmed = url.trim();
+    if (trimmed.isEmpty) return;
+    final uri = Uri.tryParse(trimmed);
+    final launchUri = (uri != null &&
+            uri.hasScheme &&
+            (uri.scheme == 'http' || uri.scheme == 'https'))
+        ? uri
+        : Uri.tryParse('https://$trimmed');
+    if (launchUri == null) return;
+
     if (!await launchUrl(launchUri, mode: LaunchMode.externalApplication) &&
         mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -104,7 +135,10 @@ class _LibraryScreenState extends State<LibraryScreen> {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
     final entries = _entries.where(_matches).toList();
+    final hasQuery = _query.trim().isNotEmpty;
+
     return Scaffold(
       backgroundColor: palette.background,
       appBar: AppBar(
@@ -130,11 +164,22 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
                   child: TextField(
+                    controller: _searchController,
                     onChanged: (value) => setState(() => _query = value),
                     textInputAction: TextInputAction.search,
                     decoration: InputDecoration(
                       hintText: 'Search saved papers',
                       prefixIcon: const Icon(Icons.search_rounded),
+                      suffixIcon: hasQuery
+                          ? IconButton(
+                              tooltip: 'Clear search',
+                              icon: const Icon(Icons.close_rounded, size: 18),
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() => _query = '');
+                              },
+                            )
+                          : null,
                       filled: true,
                       fillColor: palette.surfaceRaised,
                       border: OutlineInputBorder(
@@ -150,7 +195,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
                 ),
                 Expanded(
                   child: entries.isEmpty
-                      ? _EmptyLibrary(hasSearch: _query.trim().isNotEmpty)
+                      ? _EmptyLibrary(hasSearch: hasQuery)
                       : RefreshIndicator(
                           onRefresh: _refresh,
                           child: ListView.separated(
@@ -189,7 +234,7 @@ class _EmptyLibrary extends StatelessWidget {
           children: [
             Icon(
               Icons.bookmark_border_rounded,
-              size: 42,
+              size: 40,
               color: palette.textTertiary,
             ),
             const SizedBox(height: 14),
@@ -199,7 +244,7 @@ class _EmptyLibrary extends StatelessWidget {
                   : 'Your Library is ready for the papers you want to revisit.',
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 16,
+                fontSize: 15,
                 color: palette.textSecondary,
                 height: 1.5,
               ),
@@ -225,8 +270,10 @@ class _LibraryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
     final paper = entry.paper;
     final date = entry.savedAt.toLocal().toString().split(' ').first;
+
     return Material(
       color: palette.surfaceRaised,
       borderRadius: BorderRadius.circular(16),
@@ -244,11 +291,10 @@ class _LibraryCard extends StatelessWidget {
                   children: [
                     MathText(
                       paper.title,
-                      style: TextStyle(
-                        fontFamily: 'Georgia',
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        height: 1.25,
+                      style: (textTheme.titleMedium ?? const TextStyle()).copyWith(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w600,
+                        height: 1.3,
                         color: palette.textPrimary,
                       ),
                     ),

@@ -160,8 +160,6 @@ class _OnboardingScreenState extends State<OnboardingScreen>
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const _Eyebrow('WELCOME'),
-            const SizedBox(height: 14),
             const _Headline('What should\nwe call you?'),
             const SizedBox(height: 36),
             TextField(
@@ -248,8 +246,6 @@ class _OnboardingScreenState extends State<OnboardingScreen>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SizedBox(height: 28),
-          const _Eyebrow('PERSONALIZE'),
-          const SizedBox(height: 14),
           const _Headline('What do you\nlike to read about?'),
           const SizedBox(height: 10),
           Text(
@@ -285,12 +281,10 @@ class _OnboardingScreenState extends State<OnboardingScreen>
 
   Widget _doneStep() => _envelope(
         child: const Column(
-          key: const ValueKey('done'),
+          key: ValueKey('done'),
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _Eyebrow('ALL SET'),
-            SizedBox(height: 14),
             _Headline('Your daily\nthesis awaits.'),
           ],
         ),
@@ -326,22 +320,6 @@ class _OnboardingScreenState extends State<OnboardingScreen>
 }
 
 // ─── Shared Small Components ────────────────────────────────────────────────
-
-class _Eyebrow extends StatelessWidget {
-  final String text;
-  const _Eyebrow(this.text);
-
-  @override
-  Widget build(BuildContext context) => Text(
-        text,
-        style: TextStyle(
-          fontSize: 10.5,
-          fontWeight: FontWeight.w700,
-          color: AppPalette.of(context).textTertiary,
-          letterSpacing: 2.5,
-        ),
-      );
-}
 
 class _Headline extends StatelessWidget {
   final String text;

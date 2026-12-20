@@ -5,9 +5,6 @@ import '../services/paper_history_storage.dart';
 import '../theme/app_theme.dart';
 import '../widgets/math_text.dart';
 
-/// Small pill showing whether a history entry was liked or marked "not
-/// for me", so History no longer looks identical for every paper
-/// regardless of how the user reacted to it.
 class _StatusBadge extends StatelessWidget {
   final PaperFeedbackStatus status;
   final AppPalette palette;
@@ -17,15 +14,18 @@ class _StatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final liked = status == PaperFeedbackStatus.liked;
-    final color = liked ? const Color(0xFFE0538C) : palette.textSecondary;
+    final color = liked ? palette.textPrimary : palette.textSecondary;
     final icon = liked ? Icons.favorite_rounded : Icons.thumb_down_rounded;
     final label = liked ? 'Liked' : 'Not for me';
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
+        color: color.withValues(alpha: liked ? 0.12 : 0.08),
         borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+          color: color.withValues(alpha: liked ? 0.28 : 0.18),
+        ),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -70,16 +70,29 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   Future<void> _openPaper(String url) async {
-    final uri = Uri.parse(url);
-    final launchUri = (uri.hasScheme && (uri.scheme == 'http' || uri.scheme == 'https'))
+    final trimmed = url.trim();
+    if (trimmed.isEmpty) return;
+
+    final uri = Uri.tryParse(trimmed);
+    final launchUri = (uri != null && uri.hasScheme && (uri.scheme == 'http' || uri.scheme == 'https'))
         ? uri
-        : Uri.parse('https://$url');
-    await launchUrl(launchUri, mode: LaunchMode.externalApplication);
+        : Uri.tryParse('https://$trimmed');
+
+    if (launchUri == null) return;
+
+    final opened = await launchUrl(launchUri, mode: LaunchMode.externalApplication);
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not open the publication link')),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+
     return Scaffold(
       backgroundColor: palette.background,
       appBar: AppBar(
@@ -121,7 +134,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   'No history yet. Papers you open will appear here.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 16,
+                    fontSize: 15,
                     color: palette.textSecondary,
                     height: 1.5,
                   ),
@@ -142,7 +155,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 color: palette.surfaceRaised,
                 borderRadius: BorderRadius.circular(16),
                 shadowColor: palette.shadow,
-                elevation: 2,
+                elevation: 1,
                 child: InkWell(
                   borderRadius: BorderRadius.circular(16),
                   onTap: paper.url.isEmpty ? null : () => _openPaper(paper.url),
@@ -157,11 +170,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
                             Expanded(
                               child: MathText(
                                 paper.title,
-                                style: TextStyle(
-                                  fontFamily: 'Georgia',
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w700,
-                                  height: 1.25,
+                                style: (textTheme.titleMedium ?? const TextStyle()).copyWith(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w600,
+                                  height: 1.3,
                                   color: palette.textPrimary,
                                 ),
                               ),
