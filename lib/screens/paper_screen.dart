@@ -466,7 +466,6 @@ class _PaperScreenState extends State<PaperScreen> with WidgetsBindingObserver {
   Future<void> _notForMe() async {
     final paper = _paper;
     if (paper == null || _hasError || _isLoading) return;
-    HapticFeedback.lightImpact();
 
     if (_currentSubject != null) {
       await _feedbackStorage.recordNotForMe(_currentSubject!);
@@ -486,7 +485,6 @@ class _PaperScreenState extends State<PaperScreen> with WidgetsBindingObserver {
   Future<void> _toggleLike() async {
     final paper = _paper;
     if (paper == null || _hasError) return;
-    HapticFeedback.mediumImpact();
 
     final liked = !_likedUrls.contains(paper.url);
     setState(() {
@@ -512,7 +510,6 @@ class _PaperScreenState extends State<PaperScreen> with WidgetsBindingObserver {
   Future<void> _toggleSavedPaper() async {
     final paper = _paper;
     if (paper == null || _hasError || paper.url.isEmpty) return;
-    HapticFeedback.mediumImpact();
 
     final saved = !_savedUrls.contains(paper.url);
     setState(() {
@@ -535,7 +532,6 @@ class _PaperScreenState extends State<PaperScreen> with WidgetsBindingObserver {
   Future<void> _openPaperLink() async {
     final url = _paper?.url;
     if (url == null || url.isEmpty) return;
-    HapticFeedback.lightImpact();
 
     final uri = Uri.parse(url);
     final launchUri = uri.hasScheme ? uri : Uri.parse('https://$url');
@@ -551,7 +547,6 @@ class _PaperScreenState extends State<PaperScreen> with WidgetsBindingObserver {
   Future<void> _copyCitation() async {
     final paper = _paper;
     if (paper == null || _hasError) return;
-    HapticFeedback.lightImpact();
     await Clipboard.setData(ClipboardData(text: paper.citation()));
     if (!mounted) return;
     _showSnack('Citation copied to clipboard');
@@ -560,7 +555,6 @@ class _PaperScreenState extends State<PaperScreen> with WidgetsBindingObserver {
   Future<void> _sharePaper() async {
     final paper = _paper;
     if (paper == null || _hasError) return;
-    HapticFeedback.lightImpact();
 
     final shareText = [
       paper.title,
@@ -583,7 +577,6 @@ class _PaperScreenState extends State<PaperScreen> with WidgetsBindingObserver {
   Future<void> _discussWithChatGPT() async {
     final paper = _paper;
     if (paper == null || _hasError) return;
-    HapticFeedback.lightImpact();
 
     const maxAbstractChars = 1200;
     final abstract = paper.abstract.length > maxAbstractChars
@@ -641,7 +634,6 @@ class _PaperScreenState extends State<PaperScreen> with WidgetsBindingObserver {
 
   Future<void> _openSettings() async {
     if (_profile == null) return;
-    HapticFeedback.lightImpact();
     await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => SettingsScreen(
@@ -653,14 +645,12 @@ class _PaperScreenState extends State<PaperScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _openHistory() async {
-    HapticFeedback.lightImpact();
     await Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const HistoryScreen()),
     );
   }
 
   Future<void> _openLibrary() async {
-    HapticFeedback.lightImpact();
     await Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => const LibraryScreen()),
     );
@@ -668,7 +658,6 @@ class _PaperScreenState extends State<PaperScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _openActionsMenu() async {
-    HapticFeedback.lightImpact();
     final palette = AppPalette.of(context);
 
     final action = await showModalBottomSheet<String>(
@@ -773,10 +762,7 @@ class _PaperScreenState extends State<PaperScreen> with WidgetsBindingObserver {
           padding: const EdgeInsets.only(left: 16),
           child: Align(
             alignment: Alignment.centerLeft,
-            child: PressButton(
-              onPressed: _openActionsMenu,
-              child: StreakBadge(streakData: _streakData),
-            ),
+            child: StreakBadge(streakData: _streakData),
           ),
         ),
         title: Text(
@@ -925,6 +911,7 @@ class _PaperScreenState extends State<PaperScreen> with WidgetsBindingObserver {
                 label: 'Save',
                 active: _isCurrentSaved,
                 palette: palette,
+                hapticFeedback: HapticFeedback.mediumImpact,
                 onPressed: _toggleSavedPaper,
               ),
               const SizedBox(width: 8),
@@ -935,6 +922,7 @@ class _PaperScreenState extends State<PaperScreen> with WidgetsBindingObserver {
                 label: 'Like',
                 active: _isCurrentLiked,
                 palette: palette,
+                hapticFeedback: HapticFeedback.mediumImpact,
                 onPressed: _toggleLike,
               ),
               const SizedBox(width: 8),
@@ -980,7 +968,6 @@ class _PaperScreenState extends State<PaperScreen> with WidgetsBindingObserver {
             delay: const Duration(milliseconds: 120),
             child: PressButton(
               onPressed: () {
-                HapticFeedback.lightImpact();
                 unawaited(fetchDailyPaper());
               },
               child: Container(
@@ -1021,6 +1008,7 @@ class _ToggleActionButton extends StatelessWidget {
   final bool active;
   final AppPalette palette;
   final VoidCallback onPressed;
+  final Future<void> Function()? hapticFeedback;
 
   const _ToggleActionButton({
     required this.icon,
@@ -1028,6 +1016,7 @@ class _ToggleActionButton extends StatelessWidget {
     required this.active,
     required this.palette,
     required this.onPressed,
+    this.hapticFeedback = HapticFeedback.lightImpact,
   });
 
   @override
@@ -1035,6 +1024,7 @@ class _ToggleActionButton extends StatelessWidget {
     return Expanded(
       child: PressButton(
         onPressed: onPressed,
+        hapticFeedback: hapticFeedback,
         child: Container(
           height: 46,
           decoration: BoxDecoration(

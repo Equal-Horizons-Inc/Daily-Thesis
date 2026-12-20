@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import '../theme/app_theme.dart';
 import '../widgets/press_button.dart';
 import '../widgets/reveal.dart';
@@ -58,10 +57,7 @@ class StreakIntroScreen extends StatelessWidget {
                   Reveal(
                     delay: const Duration(milliseconds: 600),
                     child: PressButton(
-                      onPressed: () {
-                        HapticFeedback.lightImpact();
-                        onContinue();
-                      },
+                      onPressed: onContinue,
                       child: Container(
                         width: double.infinity,
                         height: 52,

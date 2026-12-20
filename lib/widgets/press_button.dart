@@ -1,11 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 class PressButton extends StatefulWidget {
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   final Widget child;
+  final Future<void> Function()? hapticFeedback;
 
-  const PressButton({super.key, required this.onPressed, required this.child});
+  const PressButton({
+    super.key,
+    required this.onPressed,
+    required this.child,
+    this.hapticFeedback = HapticFeedback.lightImpact,
+  });
 
   @override
   State<PressButton> createState() => _PressButtonState();
@@ -37,17 +45,24 @@ class _PressButtonState extends State<PressButton>
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: (_) {
-        _ctrl.forward();
-        HapticFeedback.lightImpact();
-      },
-      onTapUp: (_) {
-        _ctrl.reverse();
-        widget.onPressed();
-      },
-      onTapCancel: () => _ctrl.reverse(),
-      child: ScaleTransition(scale: _scale, child: widget.child),
+    final enabled = widget.onPressed != null;
+
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      child: GestureDetector(
+        onTapDown: enabled ? (_) => _ctrl.forward() : null,
+        onTap: enabled
+            ? () {
+                _ctrl.reverse();
+                final hapticFeedback = widget.hapticFeedback;
+                if (hapticFeedback != null) unawaited(hapticFeedback());
+                widget.onPressed?.call();
+              }
+            : null,
+        onTapCancel: enabled ? () => _ctrl.reverse() : null,
+        child: ScaleTransition(scale: _scale, child: widget.child),
+      ),
     );
   }
 }

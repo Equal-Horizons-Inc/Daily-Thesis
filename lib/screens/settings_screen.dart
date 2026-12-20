@@ -411,7 +411,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 border: Border(top: BorderSide(color: palette.borderSoft)),
               ),
               child: PressButton(
-                onPressed: canSave && !_isSaving ? _save : () {},
+                onPressed: canSave && !_isSaving ? _save : null,
+                hapticFeedback: null,
                 child: Container(
                   width: double.infinity,
                   height: 54,

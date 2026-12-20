@@ -351,7 +351,7 @@ class _PrimaryButton extends StatelessWidget {
     final disabled = onPressed == null;
     final palette = AppPalette.of(context);
     return PressButton(
-      onPressed: onPressed ?? () {},
+      onPressed: onPressed,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 350),
         curve: Curves.easeInOut,
