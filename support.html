@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Daily Thesis — Support</title>
+    <style>
+      :root {
+        --bg: #fbf9f6;
+        --text: #1c1c1e;
+        --text-secondary: #48484a;
+        --text-tertiary: #8e8e93;
+        --border: rgba(28, 28, 30, 0.09);
+        --link-underline: rgba(28, 28, 30, 0.25);
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0f1115;
+          --text: #f4f5f7;
+          --text-secondary: #b6bcc6;
+          --text-tertiary: #7d8492;
+          --border: rgba(244, 245, 247, 0.09);
+          --link-underline: rgba(244, 245, 247, 0.25);
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: var(--bg);
+        color: var(--text-secondary);
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+
+      body {
+        font-family:
+          -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto,
+          Helvetica, Arial, sans-serif;
+        line-height: 1.68;
+      }
+
+      .wrap {
+        max-width: 520px;
+        margin: 0 auto;
+        padding: 56px 28px 96px;
+      }
+
+      /* ── Minimal masthead ─────────────────────────────────────────────── */
+      .brand {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 2.5px;
+        color: var(--text-tertiary);
+        text-transform: uppercase;
+        margin-bottom: 48px;
+      }
+
+      h1 {
+        font-size: 32px;
+        font-weight: 600;
+        line-height: 1.2;
+        letter-spacing: -0.5px;
+        color: var(--text);
+        margin: 0 0 10px;
+      }
+
+      .updated {
+        font-size: 13.5px;
+        color: var(--text-tertiary);
+        margin: 0 0 36px;
+      }
+
+      .lead {
+        font-size: 15.5px;
+        color: var(--text-secondary);
+        margin: 0;
+      }
+
+      /* ── Hairline section breaks ──────────────────────────────────────── */
+      hr {
+        border: none;
+        border-top: 1px solid var(--border);
+        margin: 36px 0;
+      }
+
+      h2 {
+        font-size: 17px;
+        font-weight: 600;
+        letter-spacing: -0.2px;
+        line-height: 1.3;
+        color: var(--text);
+        margin: 0 0 12px;
+      }
+
+      p {
+        font-size: 15px;
+        color: var(--text-secondary);
+        margin: 0 0 14px;
+      }
+
+      p:last-child {
+        margin-bottom: 0;
+      }
+
+      strong {
+        font-weight: 600;
+        color: var(--text);
+      }
+
+      ul {
+        margin: 0 0 14px;
+        padding-left: 18px;
+      }
+
+      ul:last-child {
+        margin-bottom: 0;
+      }
+
+      li {
+        font-size: 15px;
+        color: var(--text-secondary);
+        margin: 8px 0;
+        padding-left: 4px;
+      }
+
+      li::marker {
+        color: var(--text-tertiary);
+      }
+
+      a {
+        color: var(--text);
+        text-decoration: underline;
+        text-decoration-color: var(--link-underline);
+        text-underline-offset: 3px;
+        text-decoration-thickness: 1px;
+        transition: text-decoration-color 0.2s ease;
+      }
+
+      a:hover {
+        text-decoration-color: var(--text);
+      }
+
+      /* ── Q&A pairs ────────────────────────────────────────────────────── */
+      .qa {
+        margin: 0 0 22px;
+      }
+
+      .qa:last-child {
+        margin-bottom: 0;
+      }
+
+      .qa .q {
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--text);
+        margin: 0 0 6px;
+      }
+
+      .qa .a {
+        margin: 0;
+      }
+
+      .footer {
+        margin-top: 64px;
+        padding-top: 24px;
+        border-top: 1px solid var(--border);
+        font-size: 12px;
+        letter-spacing: 0.4px;
+        color: var(--text-tertiary);
+      }
+
+      @media (max-width: 480px) {
+        .wrap {
+          padding: 40px 24px 72px;
+        }
+
+        h1 {
+          font-size: 28px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <div class="brand">Daily Thesis</div>
+
+      <h1>Support</h1>
+      <p class="updated">We’re here to help</p>
+
+      <p class="lead">
+        Questions, bugs, or feedback about Daily Thesis? Email us and we’ll get
+        back to you as soon as we can.
+      </p>
+
+      <hr />
+
+      <h2>Contact us</h2>
+      <p>
+        Email
+        <a href="mailto:equalhorizons@equalhorizons.tech?subject=Daily%20Thesis%20Support">equalhorizons@equalhorizons.tech</a>.
+        Daily Thesis is published by Equal Horizons Inc, a 501(c)(3) nonprofit.
+      </p>
+
+      <hr />
+
+      <h2>Common questions</h2>
+
+      <div class="qa">
+        <p class="q">How do I change the subjects in my feed?</p>
+        <p class="a">
+          You can update your selected subjects from Settings in the app. Your
+          feed adjusts to the new selection.
+        </p>
+      </div>
+
+      <div class="qa">
+        <p class="q">How do streaks work?</p>
+        <p class="a">
+          Read a paper each day to keep your streak going. Streak freezes and
+          grace days cover a missed day, and milestones mark your progress.
+        </p>
+      </div>
+
+      <div class="qa">
+        <p class="q">My daily reminder isn’t showing up.</p>
+        <p class="a">
+          Check that the daily reminder is turned on in the app and that you
+          have allowed notifications for Daily Thesis in your device’s Settings
+          under Notifications. Also make sure Focus modes or Scheduled Summary
+          aren’t holding the notification back. If it still doesn’t appear,
+          email us with your device model and iOS version.
+        </p>
+      </div>
+
+      <div class="qa">
+        <p class="q">What is “New to this field?”</p>
+        <p class="a">
+          It’s a collapsible panel on a paper that gives a plain-language
+          summary and a glossary of key terms, so you can follow papers outside
+          your specialty. It is generated by AI, so it can contain mistakes.
+          Check the original paper for anything important.
+        </p>
+      </div>
+
+      <div class="qa">
+        <p class="q">I found a mistake in a summary or definition.</p>
+        <p class="a">
+          Email us the paper title and what looks wrong, and we’ll look into
+          it. Daily Thesis is for learning and does not provide medical advice.
+        </p>
+      </div>
+
+      <div class="qa">
+        <p class="q">Can I read papers offline?</p>
+        <p class="a">
+          Yes. Papers you save to your Library are available to read without a
+          connection. Fetching new papers and generating background context
+          need an internet connection.
+        </p>
+      </div>
+
+      <div class="qa">
+        <p class="q">Do I need an account?</p>
+        <p class="a">
+          No. Your name, preferences, reading history, and saved papers stay on
+          your device.
+        </p>
+      </div>
+
+      <div class="qa">
+        <p class="q">How do I delete my data?</p>
+        <p class="a">
+          Everything the app stores lives on your device, so uninstalling the
+          app deletes it. For any other data request, email us. Details are in
+          the <a href="privacy-policy.html">Privacy Policy</a>.
+        </p>
+      </div>
+
+      <hr />
+
+      <h2>Reporting a problem</h2>
+      <p>To help us fix an issue quickly, include:</p>
+      <ul>
+        <li>What you were doing and what happened instead.</li>
+        <li>Your device model and iOS version.</li>
+        <li>The app version, shown in Settings or on the App Store page.</li>
+        <li>A screenshot, if you can.</li>
+      </ul>
+
+      <hr />
+
+      <h2>Privacy</h2>
+      <p>
+        Read how Daily Thesis handles your data in our
+        <a href="privacy-policy.html">Privacy Policy</a>.
+      </p>
+
+      <footer class="footer">© 2026 Daily Thesis · Equal Horizons Inc</footer>
+    </main>
+  </body>
+</html>
