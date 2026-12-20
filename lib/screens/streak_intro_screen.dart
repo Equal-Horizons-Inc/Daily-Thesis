@@ -14,6 +14,7 @@ class StreakIntroScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
       backgroundColor: palette.background,
@@ -27,54 +28,35 @@ class StreakIntroScreen extends StatelessWidget {
                 children: [
                   const Spacer(),
 
-                  // ── Eyebrow & Editorial Headline ─────────────────────────
+                  // ── Core Headline ────────────────────────────────────────
                   Reveal(
                     delay: const Duration(milliseconds: 0),
-                    child: _Eyebrow('DAILY THESIS'),
-                  ),
-                  const SizedBox(height: 12),
-                  Reveal(
-                    delay: const Duration(milliseconds: 80),
                     child: Text(
                       'Build a habit of\neveryday reading.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontFamily: 'Georgia',
+                      style: (textTheme.headlineMedium ?? const TextStyle()).copyWith(
                         fontSize: 32,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: palette.textPrimary,
                         height: 1.2,
-                        letterSpacing: -0.6,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Reveal(
-                    delay: const Duration(milliseconds: 140),
-                    child: Text(
-                      'Read for at least 1 full minute each day to grow your streak and unlock weekly freeze protection.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 14.5,
-                        height: 1.5,
-                        color: palette.textSecondary,
+                        letterSpacing: -0.5,
                       ),
                     ),
                   ),
 
-                  const SizedBox(height: 40),
+                  const SizedBox(height: 44),
 
-                  // ── Visual Habit Hero Card ────────────────────────────────
+                  // ── Minimal Streak & Weekly Strip ────────────────────────
                   Reveal(
-                    delay: const Duration(milliseconds: 220),
-                    child: _HabitHeroCard(palette: palette),
+                    delay: const Duration(milliseconds: 300),
+                    child: _StreakStrip(palette: palette),
                   ),
 
                   const Spacer(),
 
                   // ── Main Action CTA ───────────────────────────────────────
                   Reveal(
-                    delay: const Duration(milliseconds: 320),
+                    delay: const Duration(milliseconds: 600),
                     child: PressButton(
                       onPressed: () {
                         HapticFeedback.lightImpact();
@@ -121,109 +103,85 @@ class StreakIntroScreen extends StatelessWidget {
   }
 }
 
-// ─── Visual Hero Card ───────────────────────────────────────────────────────
+// ─── Streak & Weekly Strip ──────────────────────────────────────────────────
 
-class _HabitHeroCard extends StatelessWidget {
+class _StreakStrip extends StatelessWidget {
   final AppPalette palette;
 
-  const _HabitHeroCard({required this.palette});
+  const _StreakStrip({required this.palette});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: palette.border),
-        boxShadow: [
-          BoxShadow(
-            color: palette.shadow.withValues(alpha: 0.05),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(
-                Icons.local_fire_department_rounded,
-                color: Colors.deepOrange,
-                size: 32,
-              ),
-              const SizedBox(width: 8),
-              Text(
-                '1 Day Streak',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                  color: palette.textPrimary,
-                  letterSpacing: -0.5,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
+    const days = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
-          // Visual 7-day pill bar
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              _buildDayPill('M', isCompleted: true),
-              _buildDayPill('T', isCurrent: true),
-              _buildDayPill('W'),
-              _buildDayPill('T'),
-              _buildDayPill('F'),
-              _buildDayPill('S'),
-              _buildDayPill('S', isReward: true),
-            ],
-          ),
-
-          const SizedBox(height: 20),
-          Divider(color: palette.border, height: 1),
-          const SizedBox(height: 16),
-
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(
-                Icons.timer_outlined,
-                size: 15,
-                color: palette.textSecondary,
+    return Column(
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.local_fire_department_rounded,
+              color: Colors.deepOrange,
+              size: 24,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              '1 Day Streak',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: palette.textPrimary,
+                letterSpacing: -0.3,
               ),
-              const SizedBox(width: 6),
-              Text(
-                '1 min/day • 7 days unlocks 1 Streak Freeze',
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w500,
-                  color: palette.textSecondary,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 20),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: List.generate(days.length, (index) {
+            final isCompleted = index == 0;
+            final isCurrent = index == 1;
+            final isReward = index == days.length - 1;
+
+            return _DayCircle(
+              label: days[index],
+              palette: palette,
+              isCompleted: isCompleted,
+              isCurrent: isCurrent,
+              isReward: isReward,
+            );
+          }),
+        ),
+      ],
     );
   }
+}
 
-  Widget _buildDayPill(
-    String day, {
-    bool isCompleted = false,
-    bool isCurrent = false,
-    bool isReward = false,
-  }) {
-    Color bg = palette.buttonSecondary;
-    Color border = palette.buttonSecondaryBorder.withValues(alpha: 0.4);
-    Widget content = Text(
-      day,
+class _DayCircle extends StatelessWidget {
+  final String label;
+  final AppPalette palette;
+  final bool isCompleted;
+  final bool isCurrent;
+  final bool isReward;
+
+  const _DayCircle({
+    required this.label,
+    required this.palette,
+    this.isCompleted = false,
+    this.isCurrent = false,
+    this.isReward = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    Color bg = Colors.transparent;
+    Color border = palette.border;
+    Widget child = Text(
+      label,
       style: TextStyle(
-        fontSize: 11,
-        fontWeight: FontWeight.w600,
+        fontSize: 11.5,
+        fontWeight: FontWeight.w500,
         color: palette.textSecondary,
       ),
     );
@@ -231,55 +189,39 @@ class _HabitHeroCard extends StatelessWidget {
     if (isCompleted) {
       bg = palette.textPrimary.withValues(alpha: 0.1);
       border = palette.textPrimary.withValues(alpha: 0.2);
-      content = Icon(Icons.check_rounded, size: 14, color: palette.textPrimary);
+      child = Icon(
+        Icons.check_rounded,
+        size: 14,
+        color: palette.textPrimary,
+      );
     } else if (isCurrent) {
       bg = Colors.deepOrange;
       border = Colors.deepOrange;
-      content = const Icon(Icons.local_fire_department_rounded, size: 14, color: Colors.white);
+      child = const Icon(
+        Icons.local_fire_department_rounded,
+        size: 14,
+        color: Colors.white,
+      );
     } else if (isReward) {
-      bg = Colors.lightBlue.shade50.withValues(alpha: 0.5);
-      border = Colors.lightBlue.shade200;
-      content = Icon(Icons.ac_unit_rounded, size: 13, color: Colors.lightBlue.shade400);
+      bg = Colors.lightBlue.shade50.withValues(alpha: 0.16);
+      border = Colors.lightBlue.shade300.withValues(alpha: 0.5);
+      child = Icon(
+        Icons.ac_unit_rounded,
+        size: 13,
+        color: Colors.lightBlue.shade300,
+      );
     }
 
-    return Column(
-      children: [
-        Container(
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(
-            color: bg,
-            shape: BoxShape.circle,
-            border: Border.all(color: border),
-          ),
-          child: Center(child: content),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          day,
-          style: TextStyle(
-            fontSize: 10.5,
-            fontWeight: isCurrent ? FontWeight.w700 : FontWeight.w500,
-            color: isCurrent ? palette.textPrimary : palette.textSecondary,
-          ),
-        ),
-      ],
+    return Container(
+      width: 34,
+      height: 34,
+      decoration: BoxDecoration(
+        color: bg,
+        shape: BoxShape.circle,
+        border: Border.all(color: border),
+      ),
+      alignment: Alignment.center,
+      child: child,
     );
   }
-}
-
-class _Eyebrow extends StatelessWidget {
-  final String text;
-  const _Eyebrow(this.text);
-
-  @override
-  Widget build(BuildContext context) => Text(
-        text,
-        style: TextStyle(
-          fontSize: 10.5,
-          fontWeight: FontWeight.w700,
-          color: AppPalette.of(context).textTertiary,
-          letterSpacing: 2.5,
-        ),
-      );
 }

@@ -35,17 +35,17 @@ class _OnboardingScreenState extends State<OnboardingScreen>
 
     _fadeCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 600),
+      duration: const Duration(milliseconds: 850),
     );
-    _opacity = CurvedAnimation(parent: _fadeCtrl, curve: Curves.easeOut);
+    _opacity = CurvedAnimation(parent: _fadeCtrl, curve: Curves.easeInOut);
     _slide = Tween<Offset>(
-      begin: const Offset(0, 0.03), // Slightly reduced for a premium, subtle glide
+      begin: const Offset(0, 0.025),
       end: Offset.zero,
-    ).animate(CurvedAnimation(parent: _fadeCtrl, curve: Curves.easeOut));
+    ).animate(CurvedAnimation(parent: _fadeCtrl, curve: Curves.easeInOut));
 
     _checkCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 700),
+      duration: const Duration(milliseconds: 900),
     );
 
     _fadeCtrl.forward();
@@ -68,15 +68,18 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     setState(() => _step = next);
 
     if (next == _Step.confirm) {
-      _fadeCtrl.forward();
-      await Future.delayed(const Duration(milliseconds: 200));
-      _checkCtrl.forward();
-      await Future.delayed(const Duration(milliseconds: 1400));
+      await _fadeCtrl.forward();
+      if (!mounted) return;
+      await Future.delayed(const Duration(milliseconds: 250));
+      if (!mounted) return;
+      await _checkCtrl.forward();
+      if (!mounted) return;
+      await Future.delayed(const Duration(milliseconds: 1500));
       if (mounted) _transitionTo(_Step.interests);
       return;
     }
 
-    _fadeCtrl.forward();
+    await _fadeCtrl.forward();
   }
 
   void _onNameNext() {
@@ -108,23 +111,19 @@ class _OnboardingScreenState extends State<OnboardingScreen>
 
     if (!mounted) return;
 
-    // Dedicated full-screen streak explainer, shown before the final
-    // onboarding completion state and before the main paper feed.
     await Navigator.of(context).push(
       PageRouteBuilder(
+        transitionDuration: const Duration(milliseconds: 550),
+        reverseTransitionDuration: const Duration(milliseconds: 500),
         pageBuilder: (context, animation, secondaryAnimation) => StreakIntroScreen(
           onContinue: () => Navigator.of(context).pop(),
         ),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           final isPopping = animation.status == AnimationStatus.reverse;
-
-          // When entering (push): starts off-screen RIGHT and slides LEFT to center (0,0)
-          // When exiting (pop): slides from center (0,0) off-screen LEFT
-          final begin = isPopping ? const Offset(-1.0, 0.0) : const Offset(1.0, 0.0);
-          const end = Offset.zero;
-          const curve = Curves.easeInOut;
-
-          var tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
+          final begin =
+              isPopping ? const Offset(-1.0, 0.0) : const Offset(1.0, 0.0);
+          final tween = Tween(begin: begin, end: Offset.zero)
+              .chain(CurveTween(curve: Curves.easeInOut));
 
           return SlideTransition(
             position: animation.drive(tween),
@@ -137,7 +136,8 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     if (!mounted) return;
     setState(() => _step = _Step.done);
     await _fadeCtrl.forward(from: 0);
-    await Future.delayed(const Duration(milliseconds: 1200));
+    if (!mounted) return;
+    await Future.delayed(const Duration(milliseconds: 1400));
     if (!mounted) return;
     widget.onComplete();
   }
@@ -160,10 +160,10 @@ class _OnboardingScreenState extends State<OnboardingScreen>
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _Eyebrow('WELCOME'),
-            const SizedBox(height: 16),
-            _Headline('What should\nwe call you?'),
-            const SizedBox(height: 40),
+            const _Eyebrow('WELCOME'),
+            const SizedBox(height: 14),
+            const _Headline('What should\nwe call you?'),
+            const SizedBox(height: 36),
             TextField(
               controller: _nameController,
               autofocus: true,
@@ -180,18 +180,21 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                   letterSpacing: -0.3,
                 ),
                 border: UnderlineInputBorder(
-                  borderSide: BorderSide(color: AppPalette.of(context).border, width: 1),
+                  borderSide:
+                      BorderSide(color: AppPalette.of(context).border, width: 1),
                 ),
                 focusedBorder: UnderlineInputBorder(
-                  borderSide: BorderSide(color: AppPalette.of(context).textPrimary, width: 1),
+                  borderSide: BorderSide(
+                      color: AppPalette.of(context).textPrimary, width: 1),
                 ),
                 enabledBorder: UnderlineInputBorder(
-                  borderSide: BorderSide(color: AppPalette.of(context).border, width: 1),
+                  borderSide:
+                      BorderSide(color: AppPalette.of(context).border, width: 1),
                 ),
               ),
               onSubmitted: (_) => _onNameNext(),
             ),
-            const SizedBox(height: 48),
+            const SizedBox(height: 40),
             _PrimaryButton(label: 'Continue', onPressed: _onNameNext),
           ],
         ),
@@ -199,106 +202,95 @@ class _OnboardingScreenState extends State<OnboardingScreen>
 
   // ─── Step: name confirmed ─────────────────────────────────────────────────
 
-  Widget _confirmStep() => _envelope(
-        child: Column(
-          key: const ValueKey('confirm'),
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            AnimatedBuilder(
-              animation: _checkCtrl,
-              builder: (context, _) => CustomPaint(
-                size: const Size(64, 64),
-                painter: _CheckPainter(_checkCtrl.value, AppPalette.of(context).textPrimary),
+  Widget _confirmStep() {
+    final textTheme = Theme.of(context).textTheme;
+    final palette = AppPalette.of(context);
+
+    return _envelope(
+      child: Column(
+        key: const ValueKey('confirm'),
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          AnimatedBuilder(
+            animation: _checkCtrl,
+            builder: (context, _) => CustomPaint(
+              size: const Size(60, 60),
+              painter: _CheckPainter(_checkCtrl.value, palette.textPrimary),
+            ),
+          ),
+          const SizedBox(height: 24),
+          Text(
+            'Nice to meet you,\n${_nameController.text.trim()}.',
+            textAlign: TextAlign.center,
+            style: (textTheme.headlineSmall ?? const TextStyle()).copyWith(
+              fontSize: 24,
+              fontWeight: FontWeight.w600,
+              color: palette.textPrimary,
+              height: 1.35,
+              letterSpacing: -0.3,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ─── Step: pick interests ─────────────────────────────────────────────────
+
+  Widget _interestsStep() {
+    final palette = AppPalette.of(context);
+    final textTheme = Theme.of(context).textTheme;
+
+    return _envelope(
+      child: Column(
+        key: const ValueKey('interests'),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: 28),
+          const _Eyebrow('PERSONALIZE'),
+          const SizedBox(height: 14),
+          const _Headline('What do you\nlike to read about?'),
+          const SizedBox(height: 10),
+          Text(
+            'Pick as many as you like.',
+            style: (textTheme.bodyMedium ?? const TextStyle()).copyWith(
+              fontSize: 15,
+              height: 1.45,
+              color: palette.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 20),
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: InterestPicker(
+                selectedLabels: _selectedInterests,
+                onToggle: _toggleInterest,
               ),
             ),
-            const SizedBox(height: 28),
-            Text(
-              'Nice to meet you,\n${_nameController.text.trim()}.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontFamily: 'Georgia',
-                fontSize: 24,
-                fontWeight: FontWeight.w600,
-                color: AppPalette.of(context).textPrimary,
-                height: 1.4,
-                letterSpacing: -0.3,
-              ),
-            ),
-          ],
-        ),
-      );
-
-  // ─── Step: pick interests (Optimized Layout) ──────────────────────────────
-
-  Widget _interestsStep() => _envelope(
-        child: Column(
-          key: const ValueKey('interests'),
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 40), // Pushes content down elegantly from SafeArea
-            _Eyebrow('PERSONALIZE'),
-            const SizedBox(height: 16),
-            _Headline('What do you\nlike to read about?'),
-            const SizedBox(height: 12),
-            Text(
-              'Pick as many as you like.',
-              style: TextStyle(
-                fontSize: 15,
-                height: 1.4,
-                color: AppPalette.of(context).textSecondary,
-              ),
-            ),
-            const SizedBox(height: 20),
-
-            // Scrollable area featuring an editorial shader-fade effect
-            Expanded(
-              child: ShaderMask(
-                shaderCallback: (Rect bounds) {
-                  return LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: const [
-                      Colors.transparent,
-                      Colors.white,
-                      Colors.white,
-                      Colors.transparent
-                    ],
-                    stops: const [0.0, 0.04, 0.94, 1.0],
-                  ).createShader(bounds);
-                },
-                blendMode: BlendMode.dstIn,
-                child: SingleChildScrollView(
-                  physics: const BouncingScrollPhysics(),
-                  padding: const EdgeInsets.symmetric(vertical: 20), // Keeps chips from clipping near edges
-                  child: InterestPicker(
-                    selectedLabels: _selectedInterests,
-                    onToggle: _toggleInterest,
-                  ),
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 24),
-            _PrimaryButton(
-              label: 'Get Started',
-              onPressed: _selectedInterests.isEmpty ? null : _finish,
-            ),
-            const SizedBox(height: 24), // Extra bottom padding for clean UI anchoring
-          ],
-        ),
-      );
+          ),
+          const SizedBox(height: 20),
+          _PrimaryButton(
+            label: 'Get Started',
+            onPressed: _selectedInterests.isEmpty ? null : _finish,
+          ),
+          const SizedBox(height: 24),
+        ],
+      ),
+    );
+  }
 
   // ─── Step: done ───────────────────────────────────────────────────────────
 
   Widget _doneStep() => _envelope(
-        child: Column(
+        child: const Column(
           key: const ValueKey('done'),
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _Eyebrow('ALL SET'),
-            const SizedBox(height: 16),
+            SizedBox(height: 14),
             _Headline('Your daily\nthesis awaits.'),
           ],
         ),
@@ -309,30 +301,21 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    Widget body;
-    switch (_step) {
-      case _Step.name:
-        body = _nameStep();
-        break;
-      case _Step.confirm:
-        body = _confirmStep();
-        break;
-      case _Step.interests:
-        body = _interestsStep();
-        break;
-      case _Step.done:
-        body = _doneStep();
-        break;
-    }
+    final Widget body = switch (_step) {
+      _Step.name => _nameStep(),
+      _Step.confirm => _confirmStep(),
+      _Step.interests => _interestsStep(),
+      _Step.done => _doneStep(),
+    };
 
     return Scaffold(
       backgroundColor: palette.background,
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 440), // Snugger width yields premium editorial readability
+            constraints: const BoxConstraints(maxWidth: 440),
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 40), // Increased margins for enhanced luxury negative space
+              padding: const EdgeInsets.symmetric(horizontal: 32),
               child: body,
             ),
           ),
@@ -342,7 +325,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   }
 }
 
-// ─── Shared Premium Small Components ──────────────────────────────────────────
+// ─── Shared Small Components ────────────────────────────────────────────────
 
 class _Eyebrow extends StatelessWidget {
   final String text;
@@ -355,7 +338,7 @@ class _Eyebrow extends StatelessWidget {
           fontSize: 10.5,
           fontWeight: FontWeight.w700,
           color: AppPalette.of(context).textTertiary,
-          letterSpacing: 2.5, // Generous track spacing matches premium design patterns
+          letterSpacing: 2.5,
         ),
       );
 }
@@ -365,17 +348,19 @@ class _Headline extends StatelessWidget {
   const _Headline(this.text);
 
   @override
-  Widget build(BuildContext context) => Text(
-        text,
-        style: TextStyle(
-          fontFamily: 'Georgia',
-          fontSize: 32, // Marginally larger for stronger visual hierarchy
-          fontWeight: FontWeight.w700,
-          color: AppPalette.of(context).textPrimary,
-          height: 1.2,
-          letterSpacing: -0.6,
-        ),
-      );
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Text(
+      text,
+      style: (textTheme.headlineMedium ?? const TextStyle()).copyWith(
+        fontSize: 32,
+        fontWeight: FontWeight.w600,
+        color: AppPalette.of(context).textPrimary,
+        height: 1.2,
+        letterSpacing: -0.5,
+      ),
+    );
+  }
 }
 
 class _PrimaryButton extends StatelessWidget {
@@ -390,15 +375,15 @@ class _PrimaryButton extends StatelessWidget {
     return PressButton(
       onPressed: onPressed ?? () {},
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 250),
+        duration: const Duration(milliseconds: 350),
         curve: Curves.easeInOut,
         width: double.infinity,
-        height: 54, // Added slight height to look structural and intentional
+        height: 52,
         decoration: BoxDecoration(
           color: disabled
               ? palette.buttonPrimary.withValues(alpha: 0.15)
               : palette.buttonPrimary,
-          borderRadius: BorderRadius.circular(8), // Subtly softer curves
+          borderRadius: BorderRadius.circular(12),
         ),
         child: Center(
           child: Text(
@@ -406,8 +391,9 @@ class _PrimaryButton extends StatelessWidget {
             style: TextStyle(
               fontSize: 14.5,
               fontWeight: FontWeight.w600,
-              color: palette.buttonPrimaryText.withValues(alpha: disabled ? 0.35 : 1.0),
-              letterSpacing: 0.3,
+              color: palette.buttonPrimaryText
+                  .withValues(alpha: disabled ? 0.35 : 1.0),
+              letterSpacing: 0.2,
             ),
           ),
         ),
@@ -429,7 +415,7 @@ class _CheckPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
       ..color = color
-      ..strokeWidth = 1.25 // Slightly finer lines feel cleaner and premium
+      ..strokeWidth = 1.5
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
 
@@ -464,5 +450,6 @@ class _CheckPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_CheckPainter old) => old.progress != progress || old.color != color;
+  bool shouldRepaint(_CheckPainter old) =>
+      old.progress != progress || old.color != color;
 }
