@@ -135,7 +135,6 @@ class _LibraryScreenState extends State<LibraryScreen> {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    final textTheme = Theme.of(context).textTheme;
     final entries = _entries.where(_matches).toList();
     final hasQuery = _query.trim().isNotEmpty;
 

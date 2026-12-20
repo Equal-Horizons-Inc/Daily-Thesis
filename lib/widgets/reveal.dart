@@ -12,7 +12,6 @@ class Reveal extends StatefulWidget {
 
 class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
   late AnimationController _ctrl;
-  late Animation<double> _opacity;
   late Animation<Offset> _slide;
   bool _hasStarted = false;
 
@@ -21,14 +20,12 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
     super.initState();
     _ctrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 360),
+      duration: const Duration(milliseconds: 240),
     );
-    final curve = CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic);
-    _opacity = Tween<double>(begin: 0.0, end: 1.0).animate(curve);
     _slide = Tween<Offset>(
       begin: const Offset(0, 0.02),
       end: Offset.zero,
-    ).animate(curve);
+    ).animate(CurvedAnimation(parent: _ctrl, curve: Curves.easeOutCubic));
   }
 
   @override
@@ -55,9 +52,6 @@ class _RevealState extends State<Reveal> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    return FadeTransition(
-      opacity: _opacity,
-      child: SlideTransition(position: _slide, child: widget.child),
-    );
+    return SlideTransition(position: _slide, child: widget.child);
   }
 }
