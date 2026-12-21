@@ -6,6 +6,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
   connectivity_plus
   firebase_core
   flutter_timezone
+  flutter_tts
   share_plus
   url_launcher_windows
 )

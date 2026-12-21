@@ -1,8 +1,10 @@
 import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -13,10 +15,12 @@ import '../services/clock_skew.dart';
 import '../services/dismissed_papers_storage.dart';
 import '../services/feedback_storage.dart';
 import '../services/interest_matcher.dart';
+import '../services/ios_speech_voice.dart';
 import '../services/liked_papers_storage.dart';
 import '../services/local_recommendation_service.dart';
 import '../services/paper_buffer_storage.dart';
 import '../services/paper_history_storage.dart';
+import '../services/paper_speech_text.dart';
 import '../services/paper_service.dart';
 import '../services/profile_storage.dart';
 import '../services/saved_papers_storage.dart';
@@ -52,6 +56,9 @@ class _PaperScreenState extends State<PaperScreen> with WidgetsBindingObserver {
   final _dismissedStorage = DismissedPapersStorage();
   final _bufferStorage = PaperBufferStorage();
   final _streakService = StreakService();
+  final _speech = FlutterTts();
+  bool _isSpeaking = false;
+  int _speechSession = 0;
 
   UserProfile? _profile;
   List<String>? _selectedSubjects;
@@ -95,6 +102,7 @@ class _PaperScreenState extends State<PaperScreen> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _sessionTimer?.cancel();
+    if (_isSpeaking) unawaited(_stopSpeaking(updateUi: false));
     super.dispose();
   }
 
@@ -104,6 +112,7 @@ class _PaperScreenState extends State<PaperScreen> with WidgetsBindingObserver {
       _checkForNewDay();
       unawaited(_initStreak());
     } else {
+      if (_isSpeaking) unawaited(_stopSpeaking());
       _sessionTimer?.cancel();
       _sessionTimer = null;
     }
@@ -202,18 +211,15 @@ class _PaperScreenState extends State<PaperScreen> with WidgetsBindingObserver {
 
     final history = await _historyStorage.load();
     final now = DateTime.now();
-    final todayEntry = history.cast<PaperHistoryEntry?>().firstWhere(
-      (entry) {
-        if (entry == null) return false;
-        final viewedAt = entry.viewedAt;
-        final isToday =
-            viewedAt.year == now.year &&
-            viewedAt.month == now.month &&
-            viewedAt.day == now.day;
-        return isToday && entry.status != PaperFeedbackStatus.disliked;
-      },
-      orElse: () => null,
-    );
+    final todayEntry = history.cast<PaperHistoryEntry?>().firstWhere((entry) {
+      if (entry == null) return false;
+      final viewedAt = entry.viewedAt;
+      final isToday =
+          viewedAt.year == now.year &&
+          viewedAt.month == now.month &&
+          viewedAt.day == now.day;
+      return isToday && entry.status != PaperFeedbackStatus.disliked;
+    }, orElse: () => null);
 
     if (todayEntry != null) {
       _dislikeCounts = await _feedbackStorage.loadDislikeCounts();
@@ -307,6 +313,7 @@ class _PaperScreenState extends State<PaperScreen> with WidgetsBindingObserver {
   Future<void> fetchDailyPaper() async {
     if (_isFetchingPaper) return;
     _isFetchingPaper = true;
+    if (_isSpeaking) unawaited(_stopSpeaking());
 
     setState(() {
       _isLoading = true;
@@ -361,6 +368,7 @@ class _PaperScreenState extends State<PaperScreen> with WidgetsBindingObserver {
   Future<void> _getAnotherPaper() async {
     if (_isFetchingPaper) return;
     _isFetchingPaper = true;
+    if (_isSpeaking) unawaited(_stopSpeaking());
 
     setState(() {
       _isLoading = true;
@@ -463,6 +471,46 @@ class _PaperScreenState extends State<PaperScreen> with WidgetsBindingObserver {
 
   // ─── Feedback & External Actions ────────────────────────────────────────────
 
+  Future<void> _stopSpeaking({bool updateUi = true}) async {
+    _speechSession++;
+    if (_isSpeaking && mounted && updateUi) setState(() => _isSpeaking = false);
+    try {
+      await _speech.stop();
+    } on Exception {
+      // The speech engine may be unavailable on this platform.
+    }
+  }
+
+  Future<void> _toggleSpeaking() async {
+    if (_isSpeaking) {
+      await _stopSpeaking();
+      return;
+    }
+    final paper = _paper;
+    if (paper == null || _hasError || _isLoading) return;
+    final session = ++_speechSession;
+    setState(() => _isSpeaking = true);
+    try {
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) {
+        await configureIosSpeechVoice(_speech);
+      }
+      await _speech.awaitSpeakCompletion(true);
+      for (final chunk in paperSpeechChunks(paper.title, paper.abstract)) {
+        if (session != _speechSession) break;
+        final result = await _speech.speak(chunk);
+        if (result != 1) throw StateError('Speech could not start');
+      }
+    } on Object {
+      if (mounted && session == _speechSession) {
+        _showSnack('Could not play audio on this device');
+      }
+    } finally {
+      if (mounted && session == _speechSession) {
+        setState(() => _isSpeaking = false);
+      }
+    }
+  }
+
   Future<void> _notForMe() async {
     final paper = _paper;
     if (paper == null || _hasError || _isLoading) return;
@@ -474,10 +522,7 @@ class _PaperScreenState extends State<PaperScreen> with WidgetsBindingObserver {
     }
 
     await _dismissedStorage.add(paper.url);
-    await _historyStorage.updateStatus(
-      paper.url,
-      PaperFeedbackStatus.disliked,
-    );
+    await _historyStorage.updateStatus(paper.url, PaperFeedbackStatus.disliked);
     await _recommendationService.recordDismissal(paper);
     await _getAnotherPaper();
   }
@@ -597,10 +642,7 @@ class _PaperScreenState extends State<PaperScreen> with WidgetsBindingObserver {
       ..write('Link: ${paper.url}');
 
     final uri = Uri.https('chatgpt.com', '/', {'q': prompt.toString()});
-    final opened = await launchUrl(
-      uri,
-      mode: LaunchMode.externalApplication,
-    );
+    final opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!opened && mounted) {
       _showSnack('Could not open ChatGPT');
     }
@@ -636,24 +678,22 @@ class _PaperScreenState extends State<PaperScreen> with WidgetsBindingObserver {
     if (_profile == null) return;
     await Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => SettingsScreen(
-          profile: _profile!,
-          onSaved: _loadProfileAndFetch,
-        ),
+        builder: (_) =>
+            SettingsScreen(profile: _profile!, onSaved: _loadProfileAndFetch),
       ),
     );
   }
 
   Future<void> _openHistory() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const HistoryScreen()),
-    );
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const HistoryScreen()));
   }
 
   Future<void> _openLibrary() async {
-    await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => const LibraryScreen()),
-    );
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => const LibraryScreen()));
     await _loadSavedFlags();
   }
 
@@ -775,6 +815,18 @@ class _PaperScreenState extends State<PaperScreen> with WidgetsBindingObserver {
           ),
         ),
         actions: [
+          if (!_isLoading && !_hasError && _paper != null)
+            IconButton(
+              tooltip: _isSpeaking ? 'Stop listening' : 'Listen to paper',
+              icon: Icon(
+                _isSpeaking
+                    ? Icons.stop_circle_outlined
+                    : Icons.volume_up_outlined,
+                size: 22,
+                color: palette.textPrimary,
+              ),
+              onPressed: _toggleSpeaking,
+            ),
           IconButton(
             icon: Icon(
               Icons.menu_rounded,
@@ -1033,7 +1085,9 @@ class _ToggleActionButton extends StatelessWidget {
                 : palette.buttonSecondary,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: active ? palette.textPrimary : palette.buttonSecondaryBorder,
+              color: active
+                  ? palette.textPrimary
+                  : palette.buttonSecondaryBorder,
               width: active ? 1.4 : 1.0,
             ),
           ),
@@ -1043,7 +1097,9 @@ class _ToggleActionButton extends StatelessWidget {
               Icon(
                 icon,
                 size: 16,
-                color: active ? palette.textPrimary : palette.buttonSecondaryText,
+                color: active
+                    ? palette.textPrimary
+                    : palette.buttonSecondaryText,
               ),
               const SizedBox(width: 6),
               Text(

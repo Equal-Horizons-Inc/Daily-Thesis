@@ -3,6 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../services/paper_history_storage.dart';
 import '../theme/app_theme.dart';
+import '../utils/display_date.dart';
 import '../widgets/math_text.dart';
 
 class _StatusBadge extends StatelessWidget {
@@ -14,7 +15,7 @@ class _StatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final liked = status == PaperFeedbackStatus.liked;
-    final color = liked ? palette.textPrimary : palette.textSecondary;
+    final color = liked ? const Color(0xffe64b87) : palette.textSecondary;
     final icon = liked ? Icons.favorite_rounded : Icons.thumb_down_rounded;
     final label = liked ? 'Liked' : 'Not for me';
 
@@ -23,9 +24,7 @@ class _StatusBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: color.withValues(alpha: liked ? 0.12 : 0.08),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(
-          color: color.withValues(alpha: liked ? 0.28 : 0.18),
-        ),
+        border: Border.all(color: color.withValues(alpha: liked ? 0.28 : 0.18)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -74,13 +73,19 @@ class _HistoryScreenState extends State<HistoryScreen> {
     if (trimmed.isEmpty) return;
 
     final uri = Uri.tryParse(trimmed);
-    final launchUri = (uri != null && uri.hasScheme && (uri.scheme == 'http' || uri.scheme == 'https'))
+    final launchUri =
+        (uri != null &&
+            uri.hasScheme &&
+            (uri.scheme == 'http' || uri.scheme == 'https'))
         ? uri
         : Uri.tryParse('https://$trimmed');
 
     if (launchUri == null) return;
 
-    final opened = await launchUrl(launchUri, mode: LaunchMode.externalApplication);
+    final opened = await launchUrl(
+      launchUri,
+      mode: LaunchMode.externalApplication,
+    );
     if (!opened && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Could not open the publication link')),
@@ -111,7 +116,11 @@ class _HistoryScreenState extends State<HistoryScreen> {
         centerTitle: true,
         actions: [
           IconButton(
-            icon: Icon(Icons.refresh_rounded, size: 20, color: palette.textPrimary),
+            icon: Icon(
+              Icons.refresh_rounded,
+              size: 20,
+              color: palette.textPrimary,
+            ),
             onPressed: _refresh,
           ),
         ],
@@ -169,17 +178,22 @@ class _HistoryScreenState extends State<HistoryScreen> {
                             Expanded(
                               child: MathText(
                                 paper.title,
-                                style: (textTheme.titleMedium ?? const TextStyle()).copyWith(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w600,
-                                  height: 1.3,
-                                  color: palette.textPrimary,
-                                ),
+                                style:
+                                    (textTheme.titleMedium ?? const TextStyle())
+                                        .copyWith(
+                                          fontSize: 17,
+                                          fontWeight: FontWeight.w600,
+                                          height: 1.3,
+                                          color: palette.textPrimary,
+                                        ),
                               ),
                             ),
                             if (entry.status != PaperFeedbackStatus.none) ...[
                               const SizedBox(width: 8),
-                              _StatusBadge(status: entry.status, palette: palette),
+                              _StatusBadge(
+                                status: entry.status,
+                                palette: palette,
+                              ),
                             ],
                           ],
                         ),
@@ -195,7 +209,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         ],
                         const SizedBox(height: 8),
                         Text(
-                          'Recommended ${entry.viewedAt.toLocal().toString().split(' ').first}',
+                          'Recommended ${formatDisplayDate(entry.viewedAt)}',
                           style: TextStyle(
                             fontSize: 12,
                             color: palette.textSecondary,

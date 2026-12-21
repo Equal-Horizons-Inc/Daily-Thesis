@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -276,6 +277,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ],
                     ),
                   ),
+                  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS)
+                    _SettingsSection(
+                      title: 'Read aloud',
+                      subtitle: 'For a more natural voice, download an Enhanced or '
+                          'Premium English voice in iPhone Settings → Accessibility → '
+                          'Read & Speak (or Spoken Content) → Voices.',
+                      palette: palette,
+                    ),
                   _SettingsSection(
                     title: 'Daily reminder',
                     palette: palette,
