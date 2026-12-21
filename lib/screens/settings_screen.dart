@@ -114,7 +114,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _openPrivacyPolicy() async {
     final uri = Uri.parse(
-      'https://li231sd.github.io/daily_thesis/privacy-policy.html',
+      'https://equal-horizons-inc.github.io/Daily-Thesis/privacy-policy',
     );
     if (!await launchUrl(uri, mode: LaunchMode.externalApplication) &&
         mounted) {
