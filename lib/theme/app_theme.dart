@@ -234,6 +234,22 @@ ThemeData buildAppTheme(AppPalette palette, Brightness brightness) {
     extensions: [AppPaletteTheme(palette)],
     scaffoldBackgroundColor: palette.background,
     dividerColor: palette.borderSoft,
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: palette.surface,
+      contentTextStyle: TextStyle(
+        color: palette.textPrimary,
+        fontSize: 13.5,
+        fontWeight: FontWeight.w500,
+      ),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: palette.border),
+      ),
+      elevation: 3,
+      actionTextColor: palette.link,
+      disabledActionTextColor: palette.textTertiary,
+    ),
     textTheme: TextTheme(
       displaySmall: TextStyle(
         fontWeight: FontWeight.w700,

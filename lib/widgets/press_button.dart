@@ -46,12 +46,13 @@ class _PressButtonState extends State<PressButton>
   @override
   Widget build(BuildContext context) {
     final enabled = widget.onPressed != null;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
     return Semantics(
       button: true,
       enabled: enabled,
       child: GestureDetector(
-        onTapDown: enabled ? (_) => _ctrl.forward() : null,
+        onTapDown: enabled && !reduceMotion ? (_) => _ctrl.forward() : null,
         onTap: enabled
             ? () {
                 _ctrl.reverse();

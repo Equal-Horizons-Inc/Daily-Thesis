@@ -16,6 +16,18 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   group('SavedPapersStorage', () {
+    test('restoring a removed paper preserves its original save date', () async {
+      final storage = SavedPapersStorage();
+      final entry = SavedPaperEntry(
+        paper: _paper('https://example.com/restore'),
+        savedAt: DateTime(2025, 1, 5),
+      );
+      await storage.restore(entry);
+      await storage.remove(entry.paper.url);
+      await storage.restore(entry);
+      expect((await storage.load()).single.savedAt, entry.savedAt);
+    });
+
     test('starts empty', () async {
       final storage = SavedPapersStorage();
 

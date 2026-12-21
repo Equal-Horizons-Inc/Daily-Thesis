@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../services/context_window_service.dart';
 import '../theme/app_theme.dart';
 import 'math_text.dart';
@@ -13,6 +14,7 @@ class ContextWindow extends StatefulWidget {
   final String title;
   final String abstract;
   final String? field;
+  final ContextWindowService? service;
 
   /// When true, the box starts expanded — intended for papers outside
   /// the reader's declared field of interest, where the extra help is
@@ -25,6 +27,7 @@ class ContextWindow extends StatefulWidget {
     required this.title,
     required this.abstract,
     this.field,
+    this.service,
     this.startExpanded = false,
   });
 
@@ -36,11 +39,13 @@ enum _LoadState { idle, loading, loaded, error, unavailable }
 
 class _ContextWindowState extends State<ContextWindow>
     with SingleTickerProviderStateMixin {
-  final _service = ContextWindowService();
+  late final _service = widget.service ?? ContextWindowService();
 
   bool _expanded = false;
   _LoadState _loadState = _LoadState.idle;
   PaperContext? _context;
+  int _requestVersion = 0;
+  bool _reduceMotion = false;
 
   // Drives the skeleton loader only while it is actually visible. Keeping
   // this paused outside loading avoids an otherwise invisible 60fps ticker.
@@ -64,6 +69,8 @@ class _ContextWindowState extends State<ContextWindow>
     super.didUpdateWidget(oldWidget);
     // A new paper was scrolled to — reset so we don't show stale content.
     if (oldWidget.paperId != widget.paperId) {
+      _requestVersion++;
+      _shimmerCtrl.stop();
       setState(() {
         _expanded = widget.startExpanded;
         _loadState = _LoadState.idle;
@@ -71,6 +78,17 @@ class _ContextWindowState extends State<ContextWindow>
       });
       if (_expanded) _fetch();
       if (!_expanded) _shimmerCtrl.stop();
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (_reduceMotion) {
+      _shimmerCtrl.stop();
+    } else if (_expanded && _loadState == _LoadState.loading) {
+      _shimmerCtrl.repeat(reverse: true);
     }
   }
 
@@ -85,7 +103,8 @@ class _ContextWindowState extends State<ContextWindow>
       return;
     }
     setState(() => _loadState = _LoadState.loading);
-    if (_expanded) _shimmerCtrl.repeat(reverse: true);
+    final requestVersion = ++_requestVersion;
+    if (_expanded && !_reduceMotion) _shimmerCtrl.repeat(reverse: true);
 
     try {
       final result = await _service.fetchContext(
@@ -94,29 +113,30 @@ class _ContextWindowState extends State<ContextWindow>
         abstract: widget.abstract,
         field: widget.field,
       );
-      if (!mounted) return;
+      if (!mounted || requestVersion != _requestVersion) return;
       setState(() {
         _context = result;
         _loadState = _LoadState.loaded;
       });
     } on ContextUnavailableException {
-      if (!mounted) return;
+      if (!mounted || requestVersion != _requestVersion) return;
       setState(() {
         _loadState = _LoadState.unavailable;
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || requestVersion != _requestVersion) return;
       setState(() => _loadState = _LoadState.error);
     } finally {
-      _shimmerCtrl.stop();
+      if (mounted && requestVersion == _requestVersion) _shimmerCtrl.stop();
     }
   }
 
   void _toggle() {
+    HapticFeedback.selectionClick();
     setState(() => _expanded = !_expanded);
     if (_expanded && _loadState == _LoadState.idle) {
       _fetch();
-    } else if (_expanded && _loadState == _LoadState.loading) {
+    } else if (_expanded && _loadState == _LoadState.loading && !_reduceMotion) {
       _shimmerCtrl.repeat(reverse: true);
     } else if (!_expanded) {
       _shimmerCtrl.stop();
@@ -154,6 +174,7 @@ class _ContextWindowState extends State<ContextWindow>
 
   Widget _buildHeader(AppPalette palette) {
     return InkWell(
+      enableFeedback: false,
       onTap: _toggle,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),

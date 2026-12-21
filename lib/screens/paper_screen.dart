@@ -75,6 +75,7 @@ class _PaperScreenState extends State<PaperScreen> with WidgetsBindingObserver {
   int _subjectRotationIndex = 0;
   int _attempt = 0;
   bool _isFetchingPaper = false;
+  bool _isRefillingBuffer = false;
   final Set<String> _shownUrlsToday = {};
 
   Set<String> _likedUrls = {};
@@ -265,6 +266,8 @@ class _PaperScreenState extends State<PaperScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _refillBuffer() async {
+    if (_isRefillingBuffer) return;
+    _isRefillingBuffer = true;
     try {
       if (await _bufferStorage.count() >= PaperBufferStorage.targetSize) {
         return;
@@ -291,6 +294,8 @@ class _PaperScreenState extends State<PaperScreen> with WidgetsBindingObserver {
       }
     } catch (_) {
       // Best-effort offline queue refill.
+    } finally {
+      _isRefillingBuffer = false;
     }
   }
 
@@ -649,27 +654,9 @@ class _PaperScreenState extends State<PaperScreen> with WidgetsBindingObserver {
   }
 
   void _showSnack(String message) {
-    final palette = AppPalette.of(context);
     ScaffoldMessenger.of(context)
-      ..clearSnackBars()
-      ..showSnackBar(
-        SnackBar(
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: palette.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: BorderSide(color: palette.border),
-          ),
-          content: Text(
-            message,
-            style: TextStyle(
-              color: palette.textPrimary,
-              fontSize: 13.5,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ),
-      );
+      ..removeCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   // ─── Navigation & Sheet ─────────────────────────────────────────────────────
@@ -698,6 +685,7 @@ class _PaperScreenState extends State<PaperScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _openActionsMenu() async {
+    HapticFeedback.selectionClick();
     final palette = AppPalette.of(context);
 
     final action = await showModalBottomSheet<String>(
@@ -818,6 +806,7 @@ class _PaperScreenState extends State<PaperScreen> with WidgetsBindingObserver {
           if (!_isLoading && !_hasError && _paper != null)
             IconButton(
               tooltip: _isSpeaking ? 'Stop listening' : 'Listen to paper',
+              enableFeedback: false,
               icon: Icon(
                 _isSpeaking
                     ? Icons.stop_circle_outlined
@@ -825,9 +814,14 @@ class _PaperScreenState extends State<PaperScreen> with WidgetsBindingObserver {
                 size: 22,
                 color: palette.textPrimary,
               ),
-              onPressed: _toggleSpeaking,
+              onPressed: () {
+                HapticFeedback.selectionClick();
+                _toggleSpeaking();
+              },
             ),
           IconButton(
+            tooltip: 'Open menu',
+            enableFeedback: false,
             icon: Icon(
               Icons.menu_rounded,
               size: 22,
@@ -963,7 +957,7 @@ class _PaperScreenState extends State<PaperScreen> with WidgetsBindingObserver {
                 label: 'Save',
                 active: _isCurrentSaved,
                 palette: palette,
-                hapticFeedback: HapticFeedback.mediumImpact,
+                hapticFeedback: HapticFeedback.selectionClick,
                 onPressed: _toggleSavedPaper,
               ),
               const SizedBox(width: 8),
@@ -974,7 +968,7 @@ class _PaperScreenState extends State<PaperScreen> with WidgetsBindingObserver {
                 label: 'Like',
                 active: _isCurrentLiked,
                 palette: palette,
-                hapticFeedback: HapticFeedback.mediumImpact,
+                hapticFeedback: HapticFeedback.selectionClick,
                 onPressed: _toggleLike,
               ),
               const SizedBox(width: 8),

@@ -23,6 +23,8 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   final _nameController = TextEditingController();
   final Set<String> _selectedInterests = {};
   final _storage = ProfileStorage();
+  bool _isAdvancing = false;
+  bool _isFinishing = false;
 
   late AnimationController _fadeCtrl;
   late Animation<double> _opacity;
@@ -82,9 +84,14 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     await _fadeCtrl.forward();
   }
 
-  void _onNameNext() {
-    if (_nameController.text.trim().isEmpty) return;
-    _transitionTo(_Step.confirm);
+  Future<void> _onNameNext() async {
+    if (_nameController.text.trim().isEmpty || _isAdvancing || _step != _Step.name) return;
+    _isAdvancing = true;
+    try {
+      await _transitionTo(_Step.confirm);
+    } finally {
+      _isAdvancing = false;
+    }
   }
 
   void _toggleInterest(String label) {
@@ -96,18 +103,36 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   }
 
   Future<void> _finish() async {
-    if (_selectedInterests.isEmpty) return;
+    if (_selectedInterests.isEmpty || _isFinishing) return;
+    setState(() => _isFinishing = true);
+    try {
+      await _finishOnce();
+    } finally {
+      if (mounted) setState(() => _isFinishing = false);
+    }
+  }
+
+  Future<void> _finishOnce() async {
     await _fadeCtrl.reverse();
     if (!mounted) return;
 
     final interests = _selectedInterests.toList();
     final matchedSubjects = InterestMatcher.subjectsForSelections(interests);
 
-    await _storage.save(UserProfile(
-      name: _nameController.text.trim(),
-      interests: interests,
-      matchedSubjects: matchedSubjects,
-    ));
+    try {
+      await _storage.save(UserProfile(
+        name: _nameController.text.trim(),
+        interests: interests,
+        matchedSubjects: matchedSubjects,
+      ));
+    } catch (_) {
+      if (!mounted) return;
+      _fadeCtrl.forward();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not save your profile. Please try again.')),
+      );
+      return;
+    }
 
     if (!mounted) return;
 
@@ -269,7 +294,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
           const SizedBox(height: 20),
           _PrimaryButton(
             label: 'Get Started',
-            onPressed: _selectedInterests.isEmpty ? null : _finish,
+            onPressed: _selectedInterests.isEmpty || _isFinishing ? null : _finish,
           ),
           const SizedBox(height: 24),
         ],

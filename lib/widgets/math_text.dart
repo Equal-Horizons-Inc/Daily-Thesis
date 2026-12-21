@@ -33,6 +33,10 @@ class MathText extends StatefulWidget {
 
 class _MathTextState extends State<MathText> {
   final List<TapGestureRecognizer> _recognizers = [];
+  List<InlineSpan>? _cachedSpans;
+  String? _cachedContent;
+  TextStyle? _cachedStyle;
+  AppPalette? _cachedPalette;
 
   @override
   void dispose() {
@@ -45,15 +49,6 @@ class _MathTextState extends State<MathText> {
       r.dispose();
     }
     _recognizers.clear();
-  }
-
-  @override
-  void didUpdateWidget(covariant MathText oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.content != widget.content ||
-        oldWidget.style != widget.style) {
-      _disposeRecognizers();
-    }
   }
 
   /// Matches `$$...$$` (display math) or `$...$` (inline math) and splits
@@ -74,13 +69,19 @@ class _MathTextState extends State<MathText> {
 
   @override
   Widget build(BuildContext context) {
-    // _buildSpans creates recognizers for links. A theme update can rebuild
-    // this widget without changing its content, so retire the previous set
-    // on every build instead of retaining one set per theme switch.
-    _disposeRecognizers();
     final palette = AppPalette.of(context);
+    if (_cachedSpans == null ||
+        _cachedContent != widget.content ||
+        _cachedStyle != widget.style ||
+        !identical(_cachedPalette, palette)) {
+      _disposeRecognizers();
+      _cachedSpans = _buildSpans(widget.content, widget.style, palette);
+      _cachedContent = widget.content;
+      _cachedStyle = widget.style;
+      _cachedPalette = palette;
+    }
     return Text.rich(
-      TextSpan(children: _buildSpans(widget.content, widget.style, palette)),
+      TextSpan(children: _cachedSpans),
       textAlign: widget.textAlign,
     );
   }

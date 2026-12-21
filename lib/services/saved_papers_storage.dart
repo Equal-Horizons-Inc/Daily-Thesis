@@ -54,11 +54,17 @@ class SavedPapersStorage {
 
   Future<void> save(Paper paper) async {
     if (paper.url.isEmpty) return;
+    await restore(SavedPaperEntry(paper: paper, savedAt: DateTime.now()));
+  }
 
+  /// Restores an entry with its original save date.
+  Future<void> restore(SavedPaperEntry entry) async {
+    if (entry.paper.url.isEmpty) return;
     final current = await load();
     final updated = List<SavedPaperEntry>.from(current)
-      ..removeWhere((entry) => entry.paper.url == paper.url)
-      ..insert(0, SavedPaperEntry(paper: paper, savedAt: DateTime.now()));
+      ..removeWhere((item) => item.paper.url == entry.paper.url)
+      ..add(entry)
+      ..sort((a, b) => b.savedAt.compareTo(a.savedAt));
     await _write(updated);
   }
 

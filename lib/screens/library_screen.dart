@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../services/saved_papers_storage.dart';
 import '../theme/app_theme.dart';
+import '../utils/display_date.dart';
 import '../widgets/math_text.dart';
 
 /// A searchable collection of papers the reader explicitly saved to revisit.
@@ -63,7 +65,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
   }
 
   Future<void> _remove(SavedPaperEntry entry) async {
-    final previousEntries = _entries;
+    HapticFeedback.lightImpact();
     setState(() {
       _entries = _entries
           .where((item) => item.paper.url != entry.paper.url)
@@ -73,7 +75,7 @@ class _LibraryScreenState extends State<LibraryScreen> {
       await _storage.remove(entry.paper.url);
     } catch (_) {
       if (!mounted) return;
-      setState(() => _entries = previousEntries);
+      _insertEntry(entry);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Could not remove this paper')),
       );
@@ -87,21 +89,33 @@ class _LibraryScreenState extends State<LibraryScreen> {
           content: const Text('Removed from Library'),
           action: SnackBarAction(
             label: 'Undo',
-            onPressed: () {
-              _storage.save(entry.paper).then((_) {
-                if (mounted) {
-                  setState(() {
-                    final exists = _entries.any(
-                      (item) => item.paper.url == entry.paper.url,
-                    );
-                    if (!exists) _entries = [entry, ..._entries];
-                  });
-                }
-              });
-            },
+            onPressed: () => _restore(entry),
           ),
         ),
       );
+  }
+
+  void _insertEntry(SavedPaperEntry entry) {
+    setState(() {
+      _entries = [
+        ..._entries.where((item) => item.paper.url != entry.paper.url),
+        entry,
+      ]..sort((a, b) => b.savedAt.compareTo(a.savedAt));
+    });
+  }
+
+  Future<void> _restore(SavedPaperEntry entry) async {
+    HapticFeedback.selectionClick();
+    try {
+      await _storage.restore(entry);
+      if (mounted) _insertEntry(entry);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not restore this paper')),
+        );
+      }
+    }
   }
 
   Future<void> _openPaper(String url) async {
@@ -270,7 +284,7 @@ class _LibraryCard extends StatelessWidget {
     final palette = AppPalette.of(context);
     final textTheme = Theme.of(context).textTheme;
     final paper = entry.paper;
-    final date = entry.savedAt.toLocal().toString().split(' ').first;
+    final date = formatDisplayDate(entry.savedAt);
 
     return Material(
       color: palette.surfaceRaised,
@@ -321,6 +335,7 @@ class _LibraryCard extends StatelessWidget {
               ),
               IconButton(
                 tooltip: 'Remove from Library',
+                enableFeedback: false,
                 icon: Icon(
                   Icons.bookmark_remove_outlined,
                   color: palette.textSecondary,
